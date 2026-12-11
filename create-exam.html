@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>إنشاء اختبار أو واجب | منصة التقييم</title>
+  <link rel="stylesheet" href="/dashboard-design.css">
+  <style>
+    #error { color: #be123c; background: rgba(225, 29, 72, 0.1); border: 1px solid rgba(225, 29, 72, 0.25); border-radius: 14px; padding: 12px 16px; font-weight: 600; margin-top: 14px; }
+    #error:empty { display: none; }
+    body.dark-theme #error { color: #fda4af; background: rgba(225, 29, 72, 0.18); }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="engineer"><strong>منصة التقييم العملي</strong></div>
+    </header>
+    <div class="page-title">
+      <h1>إنشاء اختبار أو واجب جديد</h1>
+      <p>أعدد تقييماً عملياً للطلاب مع تعليمات وتصحيح بالذكاء الاصطناعي (AI) أو يدوي.</p>
+    </div>
+    <div id="content"></div>
+    <p id="error" role="alert"></p>
+    <a class="back" href="/exams.html">العودة إلى لوحة التحكم</a>
+  </main>
+  <script src="/js/dashboard-shell.js"></script>
+  <script src="js/exams.js"></script>
+  <script src="/js/hijri-schedule.js"></script>
+</body>
+</html>

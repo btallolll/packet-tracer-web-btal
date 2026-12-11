@@ -2024,7 +2024,7 @@
   // ---------------------------------------------------------------- Copy, Paste, Duplicate & Multi-Select Operations
   function buildClipboardPayload(onlySelected = false) {
     const selDevs = getSelectedDevices();
-    const targetDevs = onlySelected
+    const targetDevs = onlySelected === 'all' ? net.devices : onlySelected
       ? selDevs
       : (selDevs.length > 0 ? selDevs : net.devices);
 
@@ -2133,7 +2133,7 @@
         PT.buildPorts(newDev);
       }
 
-      if (src.cfg) {
+      if (src.cfg && Object.keys(src.cfg).length) {
         newDev.cfg = JSON.parse(JSON.stringify(src.cfg));
         if (!replaceAll && (!src.cfg.hostname || src.cfg.hostname === src.name)) {
           newDev.cfg.hostname = newDev.name;
@@ -3029,6 +3029,8 @@
     renderCanvas();
   }
 
+  PT.examExport = () => buildClipboardPayload('all') || {devices:[],links:[],notes:[]};
+  PT.examImport = payload => pastePayloadToCanvas(payload,0,true);
   // Subscribe to network changes
   net.subscribe(() => renderCanvas());
 
@@ -3038,6 +3040,7 @@
   net.devices = [];
   net.links = [];
   renderCanvas();
+  const examScript=document.createElement('script');examScript.src='/js/exam-runtime.js';document.body.appendChild(examScript);
 
 })();
 
