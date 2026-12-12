@@ -1,0 +1,52 @@
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const localFile = path.join(os.homedir(), '.network-exams', 'data.json');
+const blobPath = 'network-exams/data.json';
+const isCloud = Boolean(process.env.VERCEL);
+
+function initialData() {
+  return {
+    key: process.env.EXAM_ADMIN_KEY || '',
+    exams: [],
+    attempts: [],
+    aiConfig: { enabled: false, provider: 'gemini', model: 'gemini-3.1-flash-lite', apiKey: '', baseUrl: 'https://api.openai.com/v1' }
+  };
+}
+
+async function load() {
+  if (!isCloud) {
+    fs.mkdirSync(path.dirname(localFile), { recursive: true });
+    const data = fs.existsSync(localFile) ? JSON.parse(fs.readFileSync(localFile, 'utf8')) : initialData();
+    if (!data.key) data.key = require('crypto').randomBytes(32).toString('hex');
+    return { data, etag: null };
+  }
+  if (!process.env.EXAM_ADMIN_KEY || !process.env.BLOB_STORE_ID) {
+    throw new Error('EXAM_ADMIN_KEY وربط مخزن Blob مطلوبان في إعدادات Vercel');
+  }
+  const { get } = require('@vercel/blob');
+  const found = await get(blobPath, { access: 'private', useCache: false });
+  if (!found) return { data: initialData(), etag: null };
+  const data = JSON.parse(await new Response(found.stream).text());
+  data.key = process.env.EXAM_ADMIN_KEY;
+  return { data, etag: found.blob.etag };
+}
+
+async function save(data, etag) {
+  if (!isCloud) {
+    fs.mkdirSync(path.dirname(localFile), { recursive: true });
+    fs.writeFileSync(localFile + '.tmp', JSON.stringify(data));
+    fs.renameSync(localFile + '.tmp', localFile);
+    return null;
+  }
+  const { put } = require('@vercel/blob');
+  const result = await put(blobPath, JSON.stringify(data), {
+    access: 'private',
+    contentType: 'application/json',
+    ...(etag ? { allowOverwrite: true, ifMatch: etag } : {})
+  });
+  return result.etag;
+}
+
+module.exports = { load, save, isCloud };

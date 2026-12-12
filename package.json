@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "dependencies": {
+    "@vercel/blob": "^2.3.0"
+  },
+  "overrides": {
+    "zod": "^4.6.7"
+  }
+}
