@@ -177,6 +177,7 @@ module.exports = (req, res) => {
           return reply(200, result);
         }
         if (action === 'ai-config') {
+          if (req.method === 'GET') return reply(200, { aiConfig: publicAiConfig() });
           if (req.method !== 'POST') return reply(405, {});
           const cfg = db.aiConfig || defaultAiConfig();
           cfg.enabled = !!b.enabled;

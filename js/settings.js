@@ -44,13 +44,12 @@ function showToast(msg='✓ تم حفظ الإعدادات'){
 
 async function init(){
   let aiCfg={enabled:false,provider:'gemini',model:'gemini-3.1-flash-lite',baseUrl:'https://api.openai.com/v1',hasKey:false};
+  try{aiCfg={...aiCfg,...JSON.parse(sessionStorage.getItem('ai-config-cache')||'{}')}}catch{}
+  const updateAi=render(aiCfg);
   try{
-    const d=await api('admin');
-    if(d.aiConfig)aiCfg=d.aiConfig;
-  }catch(e){
-    errEl.textContent=e.message;
-  }
-  render(aiCfg);
+    const d=await api('admin/ai-config');
+    if(d.aiConfig){sessionStorage.setItem('ai-config-cache',JSON.stringify(d.aiConfig));updateAi(d.aiConfig)}
+  }catch(e){errEl.textContent=e.message}
 }
 
 function render(aiCfg){
@@ -433,6 +432,22 @@ function render(aiCfg){
     }
   };
 
+  // Keep the page visible while the AI status loads, without replacing the settings DOM.
+  const updateAiFromServer=cfg=>{
+    ai={...cfg};
+    aiSwitch.setAttribute('aria-checked',String(!!ai.enabled));
+    root.querySelectorAll('.provider-card').forEach(card=>card.classList.toggle('is-active',card.dataset.provider===ai.provider));
+    modelInput.value=ai.model||'gemini-3.1-flash-lite';
+    baseInput.value=ai.baseUrl||'https://api.openai.com/v1';
+    baseWrap.hidden=ai.provider==='gemini';
+    keyWrap.hidden=ai.provider==='openai-local';
+    keyInput.placeholder=ai.hasKey?'••••••••••••••••••••••••':'الصق مفتاح API هنا...';
+    root.querySelector('#key-saved-note').hidden=!ai.hasKey;
+    clearBtn.hidden=!ai.hasKey;
+    renderModelChips();
+    refreshAiHeader();
+  };
+
   // Reset defaults
   root.querySelector('#reset-defaults-btn').onclick=()=>{
     localStorage.removeItem('site-settings');
@@ -440,6 +455,7 @@ function render(aiCfg){
     render(ai);
     showToast('✓ تمت استعادة الإعدادات الافتراضية');
   };
+  return updateAiFromServer;
 }
 
 init();
