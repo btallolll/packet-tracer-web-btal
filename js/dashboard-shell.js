@@ -14,7 +14,7 @@ const defaults=()=>({
   compactMode:false,
   showStats:true,
   autoRefresh:true,
-  refreshSeconds:12,
+  refreshSeconds:60,
   defaultTab:'exam',
   defaultMinutes:60,
   defaultMaxScore:100,
@@ -24,7 +24,7 @@ function load(){
   try{
     const raw=JSON.parse(localStorage.getItem('site-settings')||'{}');
     if(raw.darkMode!==undefined&&!raw.theme)raw.theme=raw.darkMode?'dark':'light';
-    return{...defaults(),...raw};
+    return{...defaults(),...raw,refreshSeconds:60};
   }catch{return defaults()}
 }
 function isDarkActive(s=load()){

@@ -164,9 +164,6 @@ function render(aiCfg){
           <small>المدة الزمنية بين كل عملية تحديث تلقائي في صفحة نظرة عامة</small>
         </div>
         <div class="seg-control ${!s.autoRefresh?'is-disabled':''}" id="refresh-seg" data-seg="refreshSeconds">
-          <button type="button" data-val="5" class="${Number(s.refreshSeconds)===5?'is-active':''}">5 ثوانٍ</button>
-          <button type="button" data-val="12" class="${Number(s.refreshSeconds)===12?'is-active':''}">12 ثانية</button>
-          <button type="button" data-val="30" class="${Number(s.refreshSeconds)===30?'is-active':''}">30 ثانية</button>
           <button type="button" data-val="60" class="${Number(s.refreshSeconds)===60?'is-active':''}">دقيقة</button>
         </div>
       </div>
