@@ -72,5 +72,5 @@ async function sync(submit=false){if(done||busy)return;busy=true;const snapshot=
 bar.querySelector('#exam-submit').onclick=()=>{if(confirm('هل تؤكد تسليم الاختبار نهائيًا؟ لن تتمكن من تعديل المحاولة بعد ذلك.'))sync(true)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!done){pending.push('مغادرة تبويب الاختبار');sync()}});
 window.addEventListener('beforeunload',e=>{if(!done){e.preventDefault();e.returnValue=''}});
-setInterval(()=>{const left=Math.max(0,Math.ceil((a.deadline-Date.now())/1000));bar.querySelector('#exam-time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)sync(true)},1000);setInterval(()=>sync(),4000);if(done){done=false;await sync(true)}
+setInterval(()=>{const left=Math.max(0,Math.ceil((a.deadline-Date.now())/1000));bar.querySelector('#exam-time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)sync(true)},1000);setInterval(()=>{if(!document.hidden)sync()},10000);if(done){done=false;await sync(true)}
 })().catch(console.error);
