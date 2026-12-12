@@ -25,12 +25,19 @@ async function load() {
   if (!process.env.EXAM_ADMIN_KEY || !process.env.BLOB_STORE_ID) {
     throw new Error('EXAM_ADMIN_KEY وربط مخزن Blob مطلوبان في إعدادات Vercel');
   }
-  const { get } = require('@vercel/blob');
+  const { get, head } = require('@vercel/blob');
   const found = await get(blobPath, { access: 'private', useCache: false });
   if (!found) return { data: initialData(), etag: null };
+  const metadata = await head(blobPath);
+  if (found.blob.etag !== metadata.etag) {
+    console.warn('Blob read and metadata ETags differ', { read: found.blob.etag, head: metadata.etag });
+    const error = new Error('Blob read and metadata ETags differ');
+    error.name = 'BlobPreconditionFailedError';
+    throw error;
+  }
   const data = JSON.parse(await new Response(found.stream).text());
   data.key = process.env.EXAM_ADMIN_KEY;
-  return { data, etag: found.blob.etag };
+  return { data, etag: metadata.etag };
 }
 
 async function save(data, etag) {
@@ -41,11 +48,20 @@ async function save(data, etag) {
     return null;
   }
   const { put } = require('@vercel/blob');
-  const result = await put(blobPath, JSON.stringify(data), {
-    access: 'private',
-    contentType: 'application/json',
-    ...(etag ? { allowOverwrite: true, ifMatch: etag } : {})
-  });
+  let result;
+  try {
+    result = await put(blobPath, JSON.stringify(data), {
+      access: 'private',
+      contentType: 'application/json',
+      ...(etag ? { allowOverwrite: true, ifMatch: etag } : {})
+    });
+  } catch (error) {
+    if (error.name === 'BlobPreconditionFailedError') {
+      const metadata = await require('@vercel/blob').head(blobPath);
+      console.warn('Blob write ETag conflict', { expected: etag, actual: metadata.etag });
+    }
+    throw error;
+  }
   return result.etag;
 }
 
