@@ -51,7 +51,7 @@ function buildStudentTemplate(referenceSnapshot, startMode) {
   return { devices, links, notes };
 }
 
-module.exports = async (req, res) => {
+async function handleRequest(req, res, b, retry = 0) {
   const u = new URL(req.url, 'http://localhost');
   if (!u.pathname.startsWith('/api/exams')) return false;
 
@@ -130,9 +130,6 @@ async function closeScheduledExams() {
 }
 
     await closeScheduledExams();
-    const b = typeof req.body === 'object' && req.body !== null ? req.body
-      : typeof req.body === 'string' ? JSON.parse(req.body)
-      : await readBody(req);
       const admin = req.headers.authorization === db.key;
       const rewrittenPath = u.searchParams.get('examPath');
       const parts = rewrittenPath === null
@@ -369,6 +366,25 @@ async function closeScheduledExams() {
       }
       reply(200, { status: a.status, deadline: a.deadline });
     } catch (err) {
-      reply(err.name === 'BlobPreconditionFailedError' ? 409 : 400, { error: err.message || 'تعذر معالجة الطلب' });
+      const conflict = err.name === 'BlobPreconditionFailedError' || /ETag mismatch|Precondition failed/i.test(err.message || '');
+      if (conflict && retry < 6) {
+        await new Promise(resolve => setTimeout(resolve, 25 + Math.floor(Math.random() * 75)));
+        return handleRequest(req, res, b, retry + 1);
+      }
+      reply(conflict ? 409 : 400, { error: conflict ? 'تعارض مؤقت في الحفظ؛ حاول مرة أخرى' : err.message || 'تعذر معالجة الطلب' });
     }
+}
+
+module.exports = async (req, res) => {
+  let body;
+  try {
+    body = typeof req.body === 'object' && req.body !== null ? req.body
+      : typeof req.body === 'string' ? JSON.parse(req.body)
+      : await readBody(req);
+  } catch (err) {
+    res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ error: err.message || 'تعذر قراءة الطلب' }));
+    return;
+  }
+  return handleRequest(req, res, body);
 };
