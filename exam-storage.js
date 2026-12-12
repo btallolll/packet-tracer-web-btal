@@ -29,8 +29,7 @@ async function load() {
   const found = await get(blobPath, { access: 'private', useCache: false });
   if (!found) return { data: initialData(), etag: null };
   const metadata = await head(blobPath);
-  if (found.blob.etag !== metadata.etag) {
-    console.warn('Blob read and metadata ETags differ', { read: found.blob.etag, head: metadata.etag });
+  if (found.blob.etag.replace(/^W\//, '') !== metadata.etag) {
     const error = new Error('Blob read and metadata ETags differ');
     error.name = 'BlobPreconditionFailedError';
     throw error;
@@ -48,20 +47,11 @@ async function save(data, etag) {
     return null;
   }
   const { put } = require('@vercel/blob');
-  let result;
-  try {
-    result = await put(blobPath, JSON.stringify(data), {
-      access: 'private',
-      contentType: 'application/json',
-      ...(etag ? { allowOverwrite: true, ifMatch: etag } : {})
-    });
-  } catch (error) {
-    if (error.name === 'BlobPreconditionFailedError') {
-      const metadata = await require('@vercel/blob').head(blobPath);
-      console.warn('Blob write ETag conflict', { expected: etag, actual: metadata.etag });
-    }
-    throw error;
-  }
+  const result = await put(blobPath, JSON.stringify(data), {
+    access: 'private',
+    contentType: 'application/json',
+    ...(etag ? { allowOverwrite: true, ifMatch: etag } : {})
+  });
   return result.etag;
 }
 
