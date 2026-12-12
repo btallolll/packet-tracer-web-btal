@@ -1,5 +1,25 @@
 (async()=>{
-const q=new URLSearchParams(location.search);if(q.has('review')){const s=sessionStorage.getItem('exam-review');if(s)PT.examImport(JSON.parse(s));return}
+const q=new URLSearchParams(location.search);if(q.has('review')){
+  const raw=sessionStorage.getItem('exam-review');
+  const review=raw?JSON.parse(raw):null;
+  if(review)PT.examImport(review.snapshot||review);
+  const panel=document.createElement('aside');
+  panel.dir='rtl';
+  panel.style='position:fixed;top:68px;right:14px;z-index:99999;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;padding:12px 16px;box-shadow:0 12px 32px #0002;font-family:system-ui,sans-serif;max-width:min(380px,calc(100vw - 28px))';
+  const title=document.createElement('strong');
+  title.textContent=review?.studentName?'عرض عمل الطالب: '+review.studentName:'عرض عمل الطالب';
+  panel.append(title);
+  if(review?.examTitle){const exam=document.createElement('div');exam.textContent=review.examTitle;panel.append(exam)}
+  if(!review){const missing=document.createElement('div');missing.textContent='تعذر العثور على العمل المحفوظ. ارجع إلى لوحة المهندس وافتحه مجددًا.';panel.append(missing)}
+  const back=document.createElement('a');
+  back.textContent='العودة إلى لوحة المهندس';
+  const backUrl=new URL(sessionStorage.getItem('exam-review-back')||'/exams.html',location.origin);
+  back.href=backUrl.origin===location.origin?backUrl.href:'/exams.html';
+  back.style='display:block;margin-top:10px;color:#2563eb;font-weight:700';
+  panel.append(back);
+  document.body.append(panel);
+  return
+}
 if(q.has('design')){
 const rawSession=sessionStorage.getItem('exam-designer-session');
 if(!rawSession){alert('انتهت جلسة تصميم الاختبار. افتح المحاكي من صفحة إنشاء الاختبار.');location.replace('/exams.html');return}
